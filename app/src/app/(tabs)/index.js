@@ -12,6 +12,7 @@
 //   · Ubicación     (HU-05) → components/SeccionUbicacion.js    (GET /api/restaurante)
 //   · Promociones   (HU-06) → components/SeccionPromociones.js  (GET /api/promociones)
 //   · Novedades cervecería  → components/SeccionNovedades.js    (GET /api/novedades, socio)
+//   · Opiniones             → components/SeccionOpiniones.js    (GET /api/opiniones, socio Opina CR)
 // La portada va de borde a borde; las tarjetas van dentro de un margen.
 // =====================================================================
 import { ScrollView, View, StyleSheet } from 'react-native';
@@ -20,6 +21,7 @@ import SeccionHorario from '../../components/SeccionHorario';
 import SeccionUbicacion from '../../components/SeccionUbicacion';
 import SeccionPromociones from '../../components/SeccionPromociones';
 import SeccionNovedades from '../../components/SeccionNovedades';
+import SeccionOpiniones from '../../components/SeccionOpiniones';
 import { COLORES } from '../../config/config';
 
 export default function Inicio() {
@@ -27,6 +29,7 @@ export default function Inicio() {
     <ScrollView style={estilos.fondo} contentContainerStyle={estilos.contenido}>
       <SeccionPortada />
       <View style={estilos.tarjetas}>
+        <SeccionOpiniones />
         <SeccionHorario />
         <SeccionUbicacion />
         <SeccionPromociones />

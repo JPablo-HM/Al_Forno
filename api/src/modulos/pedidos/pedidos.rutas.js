@@ -1,4 +1,5 @@
-// CAPA API (rutas) del módulo Pedidos (HU-07, HU-08, HU-09).
+// CAPA API (rutas) del módulo Pedidos (HU-07, HU-08, HU-09) y la
+// calificación del pedido (socio Opina CR).
 // Todas piden sesión de CLIENTE: verificarToken deja en req.usuario el
 // { id, rol } del token, y con ese id cada cliente solo ve SUS pedidos.
 const { Router } = require('express');
@@ -84,6 +85,23 @@ router.get(
   validar,
   async (req, res) => {
     res.json(await pedidosServicio.obtenerPedido(req.params.id, req.usuario.id));
+  }
+);
+
+// POST /api/pedidos/:id/calificacion · Calificar el pedido (socio Opina CR)
+// Cuerpo: { calificacion: 1 a 5, comentario?: texto de hasta 200 caracteres }
+// Responde 201 { calificacion, comentario } · 404 si el pedido no es del
+// cliente · 409 si ya lo calificó · 503 si el servicio de encuestas no responde.
+router.post(
+  '/:id/calificacion',
+  param('id').isInt({ min: 1 }).withMessage('Número de pedido inválido').toInt(),
+  body('calificacion').isInt({ min: 1, max: 5 }).withMessage('Elige de 1 a 5 estrellas').toInt(),
+  body('comentario').optional({ values: 'null' }).isString().withMessage('El comentario no es válido')
+    .trim().isLength({ max: 200 }).withMessage('El comentario puede tener máximo 200 caracteres'),
+  validar,
+  async (req, res) => {
+    const { calificacion, comentario } = req.body;
+    res.status(201).json(await pedidosServicio.calificarPedido(req.params.id, req.usuario.id, calificacion, comentario));
   }
 );
 

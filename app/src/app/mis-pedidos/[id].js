@@ -13,6 +13,7 @@
 //     referencia del banco o de PayPal.
 //   · La factura electrónica (número y clave) que emite el socio
 //     Facturación electrónica. Si no respondió, dice "Factura pendiente".
+//   · La calificación del pedido (socio Opina CR): components/CalificarPedido.js
 // =====================================================================
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
@@ -21,6 +22,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSesion } from '../../context/SesionContext';
 import { obtenerPedido } from '../../services/pedidos';
 import EtiquetaEstado from '../../components/EtiquetaEstado';
+import CalificarPedido from '../../components/CalificarPedido';
 import { formatearColones, formatearFecha } from '../../utils/formato';
 import { COLORES } from '../../config/config';
 
@@ -126,6 +128,14 @@ export default function DetallePedido() {
           <Text style={estilos.suave}>Factura pendiente: se emitirá cuando el servicio de facturación responda.</Text>
         )}
       </View>
+
+      {/* Calificación (la guarda el socio Opina CR). key: si llega otra
+          calificación al recargar, el componente empieza de nuevo con ella. */}
+      <CalificarPedido
+        key={pedido.calificacion ? 'calificado' : 'sin-calificar'}
+        pedidoId={pedido.id}
+        calificacion={pedido.calificacion}
+      />
     </ScrollView>
   );
 }

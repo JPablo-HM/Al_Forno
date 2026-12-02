@@ -1,8 +1,7 @@
 -- =====================================================================
 --  BANCO SIMULADO · Socio comercial de AL FORNO
 --  banco.sql  →  Base de datos del banco (aparte de al_forno)
---
---  Motor: MySQL 8.0 o superior
+
 --  Lo usa: socios/banco/Program.cs (C# .NET, puerto 5001)
 --
 --  ⚠ Este script BORRA y vuelve a crear la base banco_simulado.

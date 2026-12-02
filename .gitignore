@@ -19,3 +19,6 @@ __pycache__/
 # C# .NET (Banco y TSE): carpetas que crea .NET al compilar
 bin/
 obj/
+
+# Archivos para borrar a mano
+_to_delete/

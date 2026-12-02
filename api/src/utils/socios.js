@@ -7,14 +7,18 @@
 //   Cartelera de eventos       CARTELERA_URL    GET  /eventos
 //   Cervecería artesanal       CERVECERIA_URL   GET  /disponibles
 //   Facturación electrónica    FACTURACION_URL  POST /facturas · GET /facturas/:pedido_id
+//   Opina CR (encuestas)       ENCUESTAS_URL    POST /encuestas · GET /encuestas/:pedido_id · GET /resumen
 // =====================================================================
 const { errorCon } = require('./errores');
 
 const CARTELERA_URL = process.env.CARTELERA_URL || 'http://localhost:5002';
 const CERVECERIA_URL = process.env.CERVECERIA_URL || 'http://localhost:5005';
 const FACTURACION_URL = process.env.FACTURACION_URL || 'http://localhost:5003';
+const ENCUESTAS_URL = process.env.ENCUESTAS_URL || 'http://localhost:5006';
 
 // Llama a un socio. Devuelve su respuesta, o null si respondió 404 (no existe).
+// Si respondió 409 (conflicto, ej. "Ya calificaste este pedido"), lanza un
+// error 409 con el mensaje del socio para que la app lo muestre.
 // Si el socio está apagado o falla, lanza un error 503 con su nombre.
 async function llamarSocio(nombre, url, cuerpo) {
   let respuesta;
@@ -29,6 +33,10 @@ async function llamarSocio(nombre, url, cuerpo) {
     throw errorCon(503, `${nombre} no responde en este momento. Intenta de nuevo más tarde.`);
   }
   if (respuesta.status === 404) return null;
+  if (respuesta.status === 409) {
+    const datos = await respuesta.json().catch(() => ({}));
+    throw errorCon(409, datos.mensaje || `${nombre} no aceptó la solicitud.`);
+  }
   if (!respuesta.ok) {
     console.error(`${nombre} respondió ${respuesta.status}`);
     throw errorCon(503, `${nombre} no está disponible en este momento.`);
@@ -52,4 +60,19 @@ const emitirFactura = (pedidoId, cliente, total) =>
 const obtenerFactura = (pedidoId) =>
   llamarSocio('El servicio de facturación', `${FACTURACION_URL}/facturas/${pedidoId}`);
 
-module.exports = { listarEventos, listarNovedades, emitirFactura, obtenerFactura };
+// Opina CR · guarda la calificación de un pedido (una sola vez por pedido)
+// → { pedido_id, calificacion, comentario, fecha } · 409 si ya estaba calificado
+const registrarEncuesta = (pedidoId, calificacion, comentario) =>
+  llamarSocio('El servicio de encuestas', `${ENCUESTAS_URL}/encuestas`, { pedido_id: pedidoId, calificacion, comentario });
+
+// Opina CR · la calificación de un pedido, o null si no tiene
+const obtenerEncuesta = (pedidoId) =>
+  llamarSocio('El servicio de encuestas', `${ENCUESTAS_URL}/encuestas/${pedidoId}`);
+
+// Opina CR · resumen de todas las opiniones de AL FORNO → { promedio, cantidad }
+const obtenerResumenOpiniones = () => llamarSocio('El servicio de encuestas', `${ENCUESTAS_URL}/resumen`);
+
+module.exports = {
+  listarEventos, listarNovedades, emitirFactura, obtenerFactura,
+  registrarEncuesta, obtenerEncuesta, obtenerResumenOpiniones,
+};

@@ -1,8 +1,6 @@
 // =====================================================================
-// Reglas de seguridad de la cuenta (HU-01, HU-02, HU-20 a HU-24).
-// Todas las reglas están AQUÍ, en un solo lugar: si el profesor pide
-// cambiar un número (por ejemplo, 5 intentos en vez de 3), se cambia
-// solo en este archivo.
+// Reglas de seguridad de la cuenta.
+// Todas las reglas están AQUÍ
 // =====================================================================
 
 // HU-02 · Bloqueo por intentos fallidos

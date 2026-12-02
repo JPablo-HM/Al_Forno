@@ -42,6 +42,21 @@ async function facturaDe(pedido) {
   }
 }
 
+// Calificación del pedido (socio Opina CR, encuestas de satisfacción).
+// Devuelve { calificacion, comentario } o null si todavía no lo calificó.
+// Si el socio no responde, también devuelve null: el comprobante se ve
+// igual, y si el cliente intenta calificar, la API le avisa que el servicio
+// de encuestas no está disponible.
+async function calificacionDe(pedido) {
+  try {
+    const encuesta = await socios.obtenerEncuesta(pedido.id);
+    return encuesta ? { calificacion: encuesta.calificacion, comentario: encuesta.comentario } : null;
+  } catch (error) {
+    console.error('Calificación del pedido', pedido.id, ':', error.message);
+    return null;
+  }
+}
+
 // Manda la factura al correo del cliente. Si el correo falla, el pago no
 // se afecta: el error queda en la consola y la factura se ve en la app.
 async function enviarFacturaPorCorreo(usuarioId, comprobante) {
@@ -55,8 +70,10 @@ async function enviarFacturaPorCorreo(usuarioId, comprobante) {
 }
 
 // Arma el comprobante que recibe la app: datos del pedido + productos +
-// estado + factura electrónica (null = pendiente).
+// estado + factura electrónica (null = pendiente) + calificación (null = sin calificar).
+// La factura y la calificación se piden a la vez (Promise.all) a sus socios.
 async function armarComprobante({ pedido, productos }) {
+  const [factura, calificacion] = await Promise.all([facturaDe(pedido), calificacionDe(pedido)]);
   return {
     id: pedido.id,
     fecha: pedido.fecha,
@@ -67,7 +84,8 @@ async function armarComprobante({ pedido, productos }) {
     cliente: pedido.cliente,
     ...calcularEstado(pedido.fecha),
     productos, // [{ nombre, cantidad, precio_unitario, subtotal }]
-    factura: await facturaDe(pedido), // { numero, clave } o null
+    factura, // { numero, clave } o null
+    calificacion, // { calificacion, comentario } o null
   };
 }
 
@@ -135,6 +153,19 @@ async function obtenerPedido(id, usuarioId) {
   return armarComprobante(resultado);
 }
 
+// Calificar un pedido (socio Opina CR, encuestas de satisfacción).
+// 1. Revisa que el pedido exista y sea de ESTE cliente (si no, 404).
+// 2. Le manda la calificación al socio, que la guarda en su propia base.
+//    Si ya estaba calificado, el socio responde 409 "Ya calificaste este pedido".
+// Devuelve { calificacion, comentario }.
+async function calificarPedido(id, usuarioId, calificacion, comentario) {
+  const { pedido } = await pedidosRepositorio.obtenerPedido(id, usuarioId);
+  if (!pedido) throw errorCon(404, 'El pedido no existe');
+
+  const encuesta = await socios.registrarEncuesta(pedido.id, calificacion, comentario || null);
+  return { calificacion: encuesta.calificacion, comentario: encuesta.comentario };
+}
+
 // ---------------------------------------------------------------------
 // PAGO CON PAYPAL (HU-08) · en 2 pasos, porque el cliente aprueba el
 // pago fuera de la app, en la página de PayPal.
@@ -176,4 +207,6 @@ async function confirmarPagoPaypal(usuarioId, orden) {
   return comprobante;
 }
 
-module.exports = { crearPedido, listarMisPedidos, obtenerPedido, iniciarPagoPaypal, confirmarPagoPaypal };
+module.exports = {
+  crearPedido, listarMisPedidos, obtenerPedido, calificarPedido, iniciarPagoPaypal, confirmarPagoPaypal,
+};

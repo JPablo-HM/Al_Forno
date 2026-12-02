@@ -33,7 +33,8 @@ al_forno/
  │   ├─ tse/          TSE Simulado (C# .NET) · nombre según la identificación
  │   ├─ cartelera/    Socio: Cartelera de eventos (Python + Flask) · Agenda
  │   ├─ cerveceria/   Socio: Cervecería artesanal (Python + Flask) · Novedades
- │   └─ facturacion/  Socio: Facturación electrónica (Python + Flask) · factura del pedido
+ │   ├─ facturacion/  Socio: Facturación electrónica (Python + Flask) · factura del pedido
+ │   └─ encuestas/    Socio: Opina CR, encuestas de satisfacción (Python + Flask) · calificaciones
  └─ database/     Scripts SQL de AL FORNO (tablas, procedimientos, datos iniciales)
 ```
 
@@ -46,6 +47,7 @@ App (Expo) ─→ API Node (3000) ─→ MySQL al_forno     (solo procedimientos
                       ├─→ Cartelera (Python, 5002)         agenda
                       ├─→ Facturación (Python, 5003)       factura del pedido
                       ├─→ Cervecería (Python, 5005)        novedades en Inicio
+                      ├─→ Opina CR (Python, 5006)          calificación de pedidos y opiniones
                       ├─→ PayPal Sandbox                   pago con PayPal
                       └─→ BCCR                             tipo de cambio del dólar
 
@@ -55,9 +57,11 @@ Hotel Las Brumas (Postman) ─→ API de socios PHP (8000) ─→ MySQL al_forno
 - **La app nunca toca una base de datos:** todo lo pide a la API de Node, y la API
   solo usa procedimientos almacenados (`CALL sp_...`).
 - **Cada socio y servicio tiene su propia base** (`banco_simulado`, `tse_simulado`,
-  `cartelera_simulada`, `cerveceria_simulada`, `facturacion_simulada`), aparte de `al_forno`.
+  `cartelera_simulada`, `cerveceria_simulada`, `facturacion_simulada`, `encuestas_simulada`),
+  aparte de `al_forno`.
 - **Si un socio no responde, la app sigue funcionando:** la sección de Novedades no
-  se muestra, la Agenda avisa que no se pudo cargar y la factura queda "pendiente".
+  se muestra, la Agenda avisa que no se pudo cargar, la factura queda "pendiente" y
+  las opiniones no aparecen en Inicio (al calificar, avisa que el servicio no responde).
 - **Por dentro, la API de Node tiene 5 capas:**
 
 ```
@@ -79,6 +83,7 @@ Los módulos `recuperacion` y `perfil` usan `auth/auth.repositorio.js`; `agenda`
 | **Socio** Cartelera de eventos | Python · 5002 | `cartelera_simulada` | `GET /eventos` | Agenda (HU-12) |
 | **Socio** Facturación electrónica | Python · 5003 | `facturacion_simulada` | `POST /facturas`, `GET /facturas/<pedido_id>` | Comprobante y correo (HU-29) |
 | **Socio** Cervecería artesanal | Python · 5005 | `cerveceria_simulada` | `GET /disponibles` | Novedades en Inicio (HU-28) |
+| **Socio** Opina CR (encuestas) | Python · 5006 | `encuestas_simulada` | `POST /encuestas`, `GET /encuestas/<pedido_id>`, `GET /resumen` | Calificar el pedido y opiniones en Inicio |
 | PayPal Sandbox | externo | — | órdenes de pago | Pago con PayPal (HU-26) |
 | BCCR | externo | — | tipo de cambio (indicadores 317 y 318) | Total en dólares en Carrito y Resumen (HU-27) |
 
@@ -86,6 +91,13 @@ Los módulos `recuperacion` y `perfil` usan `auth/auth.repositorio.js`; `agenda`
 MasterCard `5555555555554444` 06/29 456 (aprobada) · Amex `378282246310005` 03/28 1234
 (sin saldo) · Visa `4000000000000002` 01/25 321 (vencida) · SINPE `88881111` y
 `88882222` (aprobados), `88883333` (sin saldo).
+
+**Socio Opina CR:** empresa independiente (ficticia) que AL FORNO contrata para medir la
+satisfacción. El cliente califica su pedido (1 a 5 estrellas y comentario opcional) desde el
+comprobante; la API revisa que el pedido sea suyo y se lo manda a Opina CR, que lo guarda en
+**su propia base** (así el restaurante no puede alterar las opiniones). Cada pedido se
+califica una sola vez (`UNIQUE` en `encuesta.pedido_id` → 409). Opina CR devuelve el promedio,
+que sale en Inicio. La base trae 8 encuestas hechas en el local (canal `Local`, sin pedido).
 
 **Datos de prueba del TSE:** cédula `112340567` (María Fernanda Rodríguez Mora) ·
 `207650432` (Carlos Andrés Jiménez Solís) · DIMEX `155812345678` (Ana Lucía Pérez González) ·
@@ -176,7 +188,9 @@ El horario y los datos del restaurante no están en la base: son fijos en
 | Pago con tarjeta o SINPE — `pago.js` | `crearPedido()` | `POST /api/pedidos` | pedidos | Banco Simulado → `sp_CrearPedido` → socio Facturación |
 | Pago con PayPal — `pago.js` | `iniciarPagoPaypal()`, `confirmarPagoPaypal()` | `POST /api/pedidos/paypal`, `/paypal/confirmar` | pedidos | PayPal Sandbox + BCCR → `sp_CrearPedido` → socio Facturación |
 | Mis pedidos — `mis-pedidos/index.js` | `listarMisPedidos()` | `GET /api/pedidos` | pedidos | `sp_ListarPedidosCliente` |
-| Pedido y comprobante — `mis-pedidos/[id].js` | `obtenerPedido()` | `GET /api/pedidos/:id` | pedidos | `sp_ObtenerPedido` + factura del socio Facturación (el estado lo calcula la API) |
+| Pedido y comprobante — `mis-pedidos/[id].js` | `obtenerPedido()` | `GET /api/pedidos/:id` | pedidos | `sp_ObtenerPedido` + factura del socio Facturación + calificación de Opina CR (el estado lo calcula la API) |
+| Calificar el pedido — `mis-pedidos/[id].js` (`components/CalificarPedido.js`) | `calificarPedido()` | `POST /api/pedidos/:id/calificacion` | pedidos | `sp_ObtenerPedido` (que sea del cliente) → socio Opina CR (`POST /encuestas`) |
+| Inicio · Opiniones — `(tabs)/index.js` | `obtenerOpiniones()` | `GET /api/opiniones` | informacion | Socio Opina CR (`GET /resumen`) |
 | Nueva reserva — `nueva-reserva.js` | `listarHoras()`, `crearReserva()` | `GET /api/reservas/horas`, `POST /api/reservas` | reservas | `sp_ListarOcupacion`, `sp_CrearReserva` |
 | Mis reservas — `(tabs)/reservas.js` | `listarMisReservas()`, `cancelarReserva()` | `GET /api/reservas`, `PATCH /api/reservas/:id/cancelar` | reservas | `sp_ListarReservasCliente`, `sp_CancelarReserva` |
 | Crear cuenta — `registro.js` | `consultarIdentificacion()`, `obtenerPreguntas()`, `registrar()`, `reenviarVerificacion()` | `GET /api/auth/identificacion`, `GET /api/auth/preguntas`, `POST /api/auth/registro`, `POST /api/auth/reenviar-verificacion` | auth | TSE Simulado, `sp_ListarPreguntas`, `sp_RegistrarUsuario`, `sp_GuardarToken`, `sp_ObtenerUsuarioPorCorreo`, `sp_RegistrarAuditoria` |
@@ -201,14 +215,15 @@ Studio (emulador) y Postman. Cada servicio corre en su propia ventana de termina
    - AL FORNO: `database/01_tablas.sql`, `02_procedimientos.sql`, `03_datos_iniciales.sql`.
    - Cada servicio: `socios/banco/banco.sql`, `socios/tse/tse.sql`,
      `socios/cartelera/cartelera.sql`, `socios/cerveceria/cerveceria.sql`,
-     `socios/facturacion/facturacion.sql`.
+     `socios/facturacion/facturacion.sql`, `socios/encuestas/encuestas.sql`.
 2. **Archivos `.env`:** en `api/`, `api-socios/` y cada carpeta de `socios/`, copiar
    `.env.example` como `.env` y poner la contraseña de MySQL. Los `.env` nunca se suben a git.
 3. **Banco y TSE (C#):** en `socios/banco/` y en `socios/tse/`:
    ```
    dotnet run
    ```
-4. **Socios (Python):** en `socios/cartelera/`, `socios/cerveceria/` y `socios/facturacion/`:
+4. **Socios (Python):** en `socios/cartelera/`, `socios/cerveceria/`, `socios/facturacion/`
+   y `socios/encuestas/`:
    ```
    pip install -r requirements.txt     (solo la primera vez)
    python app.py
@@ -233,7 +248,7 @@ Studio (emulador) y Postman. Cada servicio corre en su propia ventana de termina
    - `URL_PUBLICA`: dirección que va en el link del correo. Con `http://localhost:3000`
      el link se abre en el navegador de la computadora; para abrirlo en el celular,
      poner la IP de la computadora (ej. `http://192.168.1.25:3000`).
-   - `BANCO_URL`, `TSE_URL`, `CARTELERA_URL`, `FACTURACION_URL`, `CERVECERIA_URL`:
+   - `BANCO_URL`, `TSE_URL`, `CARTELERA_URL`, `FACTURACION_URL`, `CERVECERIA_URL`, `ENCUESTAS_URL`:
      dirección de cada servicio (ej. `http://localhost:5001`).
    - `BCCR_TOKEN` (tipo de cambio) y `PAYPAL_URL`, `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`
      (PayPal Sandbox).
@@ -273,7 +288,7 @@ Studio (emulador) y Postman. Cada servicio corre en su propia ventana de termina
    algo, usar el **hotspot del celular**.
 2. **IP de la computadora:** `ipconfig` → "Dirección IPv4". Ponerla en `api/.env`:
    `URL_PUBLICA=http://<IP>:3000` y **reiniciar la API** (`--watch` no vuelve a leer el `.env`).
-3. **Encender todo:** MySQL, Banco, TSE, Cartelera, Cervecería, Facturación, API de socios,
+3. **Encender todo:** MySQL, Banco, TSE, Cartelera, Cervecería, Facturación, Opina CR, API de socios,
    API principal y la app. Probar http://localhost:3000/api/salud.
 4. **AVG:** la carpeta del proyecto debe estar en Excepciones (Archivo/Carpeta); si no,
    AVG puede quitar `iniciar.bat`. En Escudo de correo, "Analizar correos salientes

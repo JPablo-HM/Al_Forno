@@ -30,4 +30,9 @@ router.get('/novedades', async (req, res) => {
   res.json(await informacionServicio.listarNovedades());
 });
 
+// GET /api/opiniones · Resumen de calificaciones del socio Opina CR.
+router.get('/opiniones', async (req, res) => {
+  res.json(await informacionServicio.obtenerOpiniones());
+});
+
 module.exports = router;

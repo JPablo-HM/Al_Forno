@@ -31,4 +31,11 @@ async function listarNovedades() {
   return socios.listarNovedades();
 }
 
-module.exports = { obtenerHorario, obtenerRestaurante, listarPromociones, listarNovedades };
+// Resumen de opiniones de los clientes, medido por el socio Opina CR
+// (empresa independiente de encuestas, socios/encuestas).
+// Devuelve { promedio, cantidad }; promedio es null si aún no hay opiniones.
+async function obtenerOpiniones() {
+  return socios.obtenerResumenOpiniones();
+}
+
+module.exports = { obtenerHorario, obtenerRestaurante, listarPromociones, listarNovedades, obtenerOpiniones };

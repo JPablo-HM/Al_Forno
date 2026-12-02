@@ -27,3 +27,9 @@ export const listarMisPedidos = (token) => pedir('/pedidos', { token });
 
 // HU-08 / HU-09 · Detalle y comprobante → GET /api/pedidos/:id
 export const obtenerPedido = (token, id) => pedir(`/pedidos/${id}`, { token });
+
+// Calificar el pedido (socio Opina CR) → POST /api/pedidos/:id/calificacion
+// calificacion: de 1 a 5 · comentario: opcional (máximo 200 caracteres)
+// Devuelve { calificacion, comentario } · 409 si ya lo calificó
+export const calificarPedido = (token, id, calificacion, comentario) =>
+  pedir(`/pedidos/${id}/calificacion`, { metodo: 'POST', cuerpo: { calificacion, comentario }, token });
