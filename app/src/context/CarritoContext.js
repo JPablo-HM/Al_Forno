@@ -7,6 +7,7 @@
 // reglas (máximo 10, total...) están en utils/carrito.js.
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useSesion } from './SesionContext';
+import { leer, guardar } from '../utils/almacenWeb';
 import {
   agregarProducto,
   cambiarCantidadProducto,
@@ -19,8 +20,14 @@ const CarritoContext = createContext(null);
 // En _layout.js envuelve la app, DENTRO de SesionProvider (porque usa la sesión).
 export function CarritoProvider({ children }) {
   // Lista de productos: [{ id, nombre, precio, cantidad }]
-  const [productos, setProductos] = useState([]);
+  // En web arranca con lo guardado en la pestaña (si recargó la página).
+  const [productos, setProductos] = useState(() => leer('alforno_carrito') ?? []);
   const { usuario } = useSesion();
+
+  // En web, cada cambio del carrito se guarda en la pestaña.
+  useEffect(() => {
+    guardar('alforno_carrito', productos);
+  }, [productos]);
 
   // Punto acordado: al cerrar sesión (usuario pasa a null) el carrito se
   // vacía, para que el siguiente usuario no vea productos de otro.

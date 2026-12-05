@@ -50,7 +50,7 @@ export default function Menu() {
   return (
     <View style={estilos.fondo}>
       {/* Botones de categoría (se desplazan hacia los lados si no caben) */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={estilos.categorias}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={estilos.barraCategorias} contentContainerStyle={estilos.categorias}>
         {menu.map((c) => {
           const activa = c.categoria === seleccionada;
           return (
@@ -79,6 +79,8 @@ const estilos = StyleSheet.create({
   fondo: { flex: 1, backgroundColor: COLORES.crema },
   centro: { marginTop: 40, textAlign: 'center', paddingHorizontal: 20 },
   error: { color: COLORES.terracotaOscuro },
+  // flexGrow/flexShrink 0: en el navegador la barra no se encoge ni corta los botones.
+  barraCategorias: { flexGrow: 0, flexShrink: 0 },
   categorias: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   categoria: { borderWidth: 1, borderColor: COLORES.textoSuave, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 16 },
   categoriaActiva: { backgroundColor: COLORES.negro, borderColor: COLORES.negro },

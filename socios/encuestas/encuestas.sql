@@ -14,6 +14,9 @@
 --    SELECT * FROM encuestas_simulada.encuesta ORDER BY id DESC;
 -- =====================================================================
 
+-- Los acentos y la ñ se guardan bien aunque el script se corra por consola.
+SET NAMES utf8mb4;
+
 DROP DATABASE IF EXISTS encuestas_simulada;
 CREATE DATABASE encuestas_simulada CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE encuestas_simulada;

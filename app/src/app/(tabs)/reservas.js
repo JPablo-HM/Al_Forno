@@ -14,7 +14,8 @@
 //     y la petición va por detrás (fetch); si falla, se deshace.
 // =====================================================================
 import { useCallback, useState } from 'react';
-import { ScrollView, View, Text, Pressable, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
+import { mostrarAviso, confirmar } from '../../utils/avisos';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Boton from '../../components/Boton';
@@ -40,20 +41,14 @@ export default function Reservas() {
   // Cada vez que se abre la pestaña (por ejemplo, al volver de Nueva reserva).
   useFocusEffect(cargar);
 
-  // HU-11 · Pide confirmación y cancela. Alert.alert muestra el aviso del
-  // teléfono con dos botones; solo "Sí, cancelar" ejecuta la cancelación.
+  // HU-11 · Pide confirmación y cancela. confirmar() muestra el aviso del
+  // teléfono (o del navegador) con dos botones; solo "Sí, cancelar" ejecuta
+  // la cancelación.
   function confirmarCancelacion(reserva) {
-    Alert.alert(
+    confirmar(
       'Cancelar reserva',
       `¿Seguro que querés cancelar la reserva del ${reserva.fechaTexto} a las ${reserva.horaTexto}?`,
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Sí, cancelar',
-          style: 'destructive',
-          onPress: () => cancelarAlInstante(reserva),
-        },
-      ]
+      { textoSi: 'Sí, cancelar', destructivo: true, alConfirmar: () => cancelarAlInstante(reserva) }
     );
   }
 
@@ -67,7 +62,7 @@ export default function Reservas() {
     cancelarReserva(token, reserva.id).catch((e) => {
       // 3. Si falla: se deshace el cambio y se avisa
       cambiarEstado(reserva.id, reserva.estado);
-      Alert.alert('No se pudo cancelar', e.message);
+      mostrarAviso('No se pudo cancelar', e.message);
     });
   }
 

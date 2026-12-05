@@ -21,6 +21,7 @@
 // =====================================================================
 import { useState } from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
+import { mostrarAviso } from '../utils/avisos';
 import { Link } from 'expo-router';
 import { useSesion } from '../context/SesionContext';
 import {
@@ -57,6 +58,12 @@ export default function Login() {
   // Si responde CAMBIAR_CONTRASENA (HU-20), pasa al paso VENCIDA.
   function alResponderApi(respuesta) {
     if (respuesta.paso === 'LISTO') {
+      // Mensaje de bienvenida con el primer nombre ("José Pablo Hernández" → "José")
+      const nombre = respuesta.usuario.nombre_completo.split(' ')[0];
+      mostrarAviso(
+        `¡Hola, ${nombre}! 👋`,
+        'Qué bueno tenerte de vuelta en AL FORNO. ¿Se antoja una pizza? 🍕'
+      );
       iniciarSesion(respuesta.usuario, respuesta.token);
     } else if (respuesta.paso === 'CAMBIAR_CONTRASENA') {
       setPase(respuesta.pase);

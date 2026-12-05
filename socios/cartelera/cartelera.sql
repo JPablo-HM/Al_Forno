@@ -10,6 +10,9 @@
 --  ⚠ Este script BORRA y vuelve a crear la base cartelera_simulada.
 -- =====================================================================
 
+-- Los acentos y la ñ se guardan bien aunque el script se corra por consola.
+SET NAMES utf8mb4;
+
 DROP DATABASE IF EXISTS cartelera_simulada;
 CREATE DATABASE cartelera_simulada CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE cartelera_simulada;

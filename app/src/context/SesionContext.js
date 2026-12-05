@@ -2,13 +2,16 @@
 // La navegación (src/app/_layout.js) decide qué pantallas mostrar según
 // este estado: visitante o CLIENTE.
 //
-// La sesión vive solo en memoria: al cerrar la app se pierde y hay que
-// iniciar sesión de nuevo (decisión del proyecto).
+// En el celular la sesión vive solo en memoria: al cerrar la app se pierde
+// y hay que iniciar sesión de nuevo (decisión del proyecto). En la versión
+// web se guarda además mientras la pestaña esté abierta, para que recargar
+// la página no cierre la sesión (utils/almacenWeb.js).
 //
 // token: lo entrega la API al iniciar sesión o registrarse. Las pantallas
 // que piden datos del usuario (perfil, pedidos, reservas) lo mandan a la
 // API con pedir(ruta, { token }).
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { leer, guardar } from '../utils/almacenWeb';
 
 // createContext crea un "canal" para compartir datos con toda la app sin
 // pasarlos de pantalla en pantalla.
@@ -20,8 +23,15 @@ export function SesionProvider({ children }) {
   // null = visitante sin sesión
   // { id, nombre_completo, correo, rol: 'CLIENTE' } = sesión iniciada
   // (lo que devuelve la API en POST /api/auth/login o /registro)
-  const [usuario, setUsuario] = useState(null);
-  const [token, setToken] = useState(null);
+  // En web arranca con lo guardado en la pestaña (si recargó la página).
+  const [usuario, setUsuario] = useState(() => leer('alforno_usuario'));
+  const [token, setToken] = useState(() => leer('alforno_token'));
+
+  // En web, cada cambio se guarda en la pestaña (en el celular no hace nada).
+  useEffect(() => {
+    guardar('alforno_usuario', usuario);
+    guardar('alforno_token', token);
+  }, [usuario, token]);
 
   // useMemo arma este objeto solo cuando cambian usuario o token, así las
   // pantallas no se vuelven a dibujar sin necesidad.

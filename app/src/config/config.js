@@ -25,8 +25,12 @@ function direccionComputadora() {
   return ip;
 }
 
-export const API_URL = `http://${direccionComputadora()}:${PUERTO_API}/api`;
-// En el servidor final se reemplaza por la dirección que asigne el profesor.
+// Si existe EXPO_PUBLIC_API_URL (por ejemplo en app/.env o al exportar la
+// versión web), se usa esa dirección: así la app publicada habla con la API
+// en la nube, ej. https://alforno.eastus.cloudapp.azure.com/api
+// Si no existe, se usa la detección automática de arriba (desarrollo).
+export const API_URL =
+  process.env.EXPO_PUBLIC_API_URL || `http://${direccionComputadora()}:${PUERTO_API}/api`;
 // Nota: con "npx expo start --tunnel" Expo da una dirección de internet, no
 // la de la computadora, y la API no se alcanza; para probar la API usar el
 // modo normal (iPhone y computadora en la misma Wi-Fi).

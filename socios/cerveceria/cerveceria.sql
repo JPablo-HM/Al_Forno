@@ -12,6 +12,9 @@
 --  ⚠ Este script BORRA y vuelve a crear la base cerveceria_simulada.
 -- =====================================================================
 
+-- Los acentos y la ñ se guardan bien aunque el script se corra por consola.
+SET NAMES utf8mb4;
+
 DROP DATABASE IF EXISTS cerveceria_simulada;
 CREATE DATABASE cerveceria_simulada CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE cerveceria_simulada;

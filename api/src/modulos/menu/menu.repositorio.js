@@ -1,10 +1,10 @@
-// CAPA ACCESO A DATOS (repositorio) del módulo Menú (HU-03).
+// CAPA ACCESO A DATOS (repositorio).
 // Es la única capa que habla con MySQL: solo llama procedimientos almacenados.
 const pool = require('../../config/db');
 
-// HU-03 · Productos activos → sp_ListarMenu()
+// · Productos activos → sp_ListarMenu()
 // Vienen ordenados por categoría (en el orden del ENUM: Pizzas, Cervezas)
-// y luego por nombre.
+
 // resultados[0] = las filas del SELECT del procedimiento.
 async function listarMenu() {
   const [resultados] = await pool.query('CALL sp_ListarMenu()');

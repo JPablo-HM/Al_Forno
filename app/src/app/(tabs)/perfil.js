@@ -9,6 +9,7 @@
 // =====================================================================
 import { useEffect, useState } from 'react';
 import { ScrollView, View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { mostrarAviso } from '../../utils/avisos';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Boton from '../../components/Boton';
@@ -94,6 +95,13 @@ export default function Perfil() {
         texto="Cerrar sesión"
         variante="secundario"
         onPress={() => {
+          // Mensaje de despedida: el nombre se toma ANTES de cerrar la sesión,
+          // porque después usuario queda en null.
+          const nombre = usuario.nombre_completo.split(' ')[0];
+          mostrarAviso(
+            `¡Pura vida, ${nombre}! 🍺`,
+            'Gracias por visitarnos. Volvé pronto a AL FORNO.'
+          );
           // Borra la sesión (y el token): el usuario vuelve a ser visitante.
           cerrarSesion();
           router.replace('/'); // vuelve a Inicio
