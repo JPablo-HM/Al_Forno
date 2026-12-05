@@ -21,6 +21,9 @@
       "expo-router",
       "expo-status-bar"
     ],
-    "scheme": "alforno"
+    "scheme": "alforno",
+    "web": {
+      "output": "single"
+    }
   }
 }
