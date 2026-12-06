@@ -22,3 +22,7 @@ obj/
 
 # Archivos para borrar a mano
 _to_delete/
+
+# Despliegue en la VM: entorno de Python y socios C# compilados (despliegue/instalar.sh)
+.venv/
+publicado/
