@@ -14,6 +14,9 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   dateStrings: true,     // Fechas como texto ("2026-10-06 18:30:00"), sin conversiones
   timezone: '-06:00',    // Hora de Costa Rica (UTC-6, sin horario de verano)
+  // Azure exige conexión cifrada. Con DB_SSL=true en el .env se usa SSL y
+  // se verifica el certificado del servidor. Con MySQL local no hace falta.
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true, verifyIdentity: true } : undefined,
 });
 
 // Cada conexión nueva trabaja en hora de Costa Rica. Así NOW() y las fechas

@@ -31,10 +31,24 @@ function conexion(): PDO
     if ($pdo === null) {
         $env = CONFIG;
         $dsn = "mysql:host={$env['DB_HOST']};port={$env['DB_PORT']};dbname=al_forno;charset=utf8mb4";
-        $pdo = new PDO($dsn, $env['DB_USER'], $env['DB_PASSWORD'], [
+        $opciones = [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,  // los errores lanzan excepción
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,        // filas como arreglos con nombres
-        ]);
+        ];
+        // Azure exige conexión cifrada: con DB_SSL=true en el .env se usa SSL y se
+        // verifica el certificado del servidor con los certificados raíz del sistema
+        // (DB_SSL_CA; por defecto el archivo de Ubuntu). Con MySQL local no hace falta.
+        if (($env['DB_SSL'] ?? 'false') === 'true') {
+            $ca = $env['DB_SSL_CA'] ?? '/etc/ssl/certs/ca-certificates.crt';
+            if (class_exists('Pdo\Mysql')) {   // PHP 8.4 o más nuevo
+                $opciones[\Pdo\Mysql::ATTR_SSL_CA] = $ca;
+                $opciones[\Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT] = true;
+            } else {
+                $opciones[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+                $opciones[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+            }
+        }
+        $pdo = new PDO($dsn, $env['DB_USER'], $env['DB_PASSWORD'], $opciones);
         $pdo->exec("SET time_zone = '-06:00'"); // hora de Costa Rica, igual que Node
     }
     return $pdo;

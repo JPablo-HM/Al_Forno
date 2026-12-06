@@ -16,6 +16,7 @@
 #   python app.py
 # =====================================================================
 import os
+import ssl
 
 import pymysql
 from dotenv import load_dotenv
@@ -34,6 +35,10 @@ def conectar():
         password=os.getenv('DB_PASSWORD', ''),
         database='cerveceria_simulada',
         cursorclass=pymysql.cursors.DictCursor,
+        # Azure exige conexión cifrada: con DB_SSL=true en el .env se usa SSL y se
+        # verifica el certificado y el nombre del servidor con los certificados
+        # del sistema. Con MySQL local no hace falta.
+        ssl=ssl.create_default_context() if os.getenv('DB_SSL') == 'true' else None,
     )
 
 

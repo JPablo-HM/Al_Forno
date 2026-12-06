@@ -34,6 +34,9 @@ var cadenaConexion = new MySqlConnectionStringBuilder
     UserID = Variable("DB_USER", "root"),
     Password = Variable("DB_PASSWORD", ""),
     Database = "banco_simulado",
+    // Azure exige conexión cifrada: con DB_SSL=true en el .env se usa SSL y se
+    // verifica el certificado del servidor. Con MySQL local no hace falta.
+    SslMode = Variable("DB_SSL", "false") == "true" ? MySqlSslMode.VerifyFull : MySqlSslMode.Preferred,
 }.ConnectionString;
 
 var app = WebApplication.CreateBuilder(args).Build();
